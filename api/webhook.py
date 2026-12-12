@@ -1,48 +1,57 @@
 import json
+import os
+import sys 
 from http.server import BaseHTTPRequestHandler
-import requests
-from config import BOT_TOKEN, WEBHOOK_SECRET
-from core.bot import handle, muta_estado
-from core import painel
 
-API = f"https://api.telegram.org/bot{BOT_TOKEN}"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+
+from core import config, painel, telegram
+from core.bot import handle, muta_estado
+
+def processar(update: dict):
+    msg = update.get("message") or {}
+    chat_id = msg.get("chat", {}).get("id")
+    user_id = msg.get("from", {}).get("id")
+    text, id = msg.get("text") or "", msg.get("message_id")
+    if not (chat_id and user_id and text):
+        return
+
+    try:
+        reply = handle(text, user_id, mid, chat_id)
+    except Exception as e:
+        print("Erro no handle:", repr(e))
+        reply = "Falha ao acessar o banco, tenta de novo daqui a pouco."
+
+    if reply:
+        telegram.send(chat_id, reply, reply_to=mid)
+
+    if muta_estado(text):
+        try:
+            painel.atualizar()
+        except Exception as e:
+            print("Erro no painel:", repr(e))
+
+#API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 class handler(BaseHTTPRequestHandler):
-    def _ok(self, body=b"ok"):
-        self.send_response(200); self.end_headers(); self.wfile.write(body)
-
+    def _responder(self, status: int = 200, body: bytes = b"ok"):
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(body)
+    
     def do_GET(self):
-        self._ok(b"Cofre Viagem bot no ar")
+        self._responder(body="Cofre Viagem bot no ar".encode())
 
     def do_POST(self):
+        recebido = self.headers.get("X-Telegram-Bot-Api-Secret-Token")
+        if not config.WEBHOOK_SECRET or recebido != config.WEBHOOK_SECRET:
+            self._responder(403, b"forbidden")
+            return
         try:
-            #setWebhook faz o telegram mandar o secret webhook
-            if self.headers.get("X-Telegram-Bot-Api-Secret-Token") != WEBHOOK_SECRET:
-                self.send_response(403); self.end_headers(); return
-            update = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-            msg = update.get("message") or {}
-            chat_id = msg.get("chat", {}).get("id")
-            user_id = msg.get("from", {}).get("id")
-            text, mid = msg.get("text", ""), msg.get("message_id")
-            if chat_id and user_id and text:
-                if text.strip().startswith("/chatid"):
-                    reply = f"Chat ID: {chat_id}"
-                else:
-                    try:
-                        if text.strip().startswith("/chatid"):
-                            reply = f"Chat ID: {chat_id }"
-                        reply = handle(text, user_id, mid)
-                    except Exception as e:
-                        print("Erro no handle:", e)
-                        reply = "Falha ao acessar a planilha, tenta de novo aí."
-                    requests.post(f"{API}/sendMessage",
-                                  json={"chat_id": chat_id, "text": reply}, timeout=10)
-                    if muta_estado(text):
-                        try:
-                            painel.atualzar()
-                        except Exception as e:
-                            print("painel:", e)
+            tamanho = int(self.headers.get("Content-Length") or 0)
+            processar(json.loads(self.rfile.read(tamanho) or b"{}"))
         except Exception as e:
-            print("Erro no webHook:", e)
-        self._ok() #pra evitar loop de reenvio
+            print("Erro no webhook:", repr(e))
+        self._responder()
 
