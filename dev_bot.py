@@ -1,4 +1,4 @@
-from config import USERS
+from core.config import USERS
 from core.bot import handle
 
 uid = int(next(iter(USERS)))

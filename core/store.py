@@ -1,50 +1,49 @@
 import requests
-from config import SUPABASE_URL, SUPABASE_KEY
 
-BASE = f"{SUPABASE_URL.rstrip('/')}/rest/v1/aportes"
-H = {
-    "apikey": SUPABASE_KEY,
-    "Authorization": f"Bearer {SUPABASE_KEY}",
-    "Content-Type": "application/json",
-}
+from core import config
+
+TABELA = "aportes"
+
+def _url() -> str:
+    url = config.SUPABASE_URL
+    if not url.startswith("https://"):
+        raise RuntimeError("SUPABASE_URL inválida (esperado http://xxxx.supabase.co)")
+    if not config.SUPABSE_KEY:
+        raise RuntimeError("SUPABASE_KEY não definida")
+    return f"{url.rstrip('/')}/rest/v1/{TABELA}"
+
+def _headers(prefer: str | None = None) -> dict:
+    key = config.SUPABSE_KEY
+    h = {"apikey": key, "Content-Type": "application/json"}
+
+    if not key.startswith("sb_"):
+        h["Authorization"] = f"Bearer {key}"
+        if prefer:
+            h["Prefer"] = prefer
+        return h
+
+def _req(method: str, params=None, json=None, prefer=None):
+    r = requests.request(method, _url(), headers=_headers(prefer), params=params,
+                         json=json, timeout=15)
+    if not r.ok:
+        raise RuntimeError(f"Supabase {r.status_code}: {r.text[:300]}")
+    return r.json() if r.text else []
+
+def ativos(limit: int | None = None) -> list[dict]:
+    params = {"select": "*", "status": "eq.ativo", "order": "date.desc,created_at.desc"}
+    if limit:
+        params["limit"] = limit
+    return _req("GET", params=params)
 
 
-def _check():
-    if not isinstance(SUPABASE_URL, str) or not SUPABASE_URL.startswith("https://"):
-        raise RuntimeError("SUPABASE_URL inválida: confira o .env, sem {} nem aspas.")
-    if not isinstance(SUPABASE_KEY, str) or not SUPABASE_KEY:
-        raise RuntimeError("SUPABASE_KEY inválida: confira o .env, sem {} nem aspas.")
-
-
-def _get(params):
-    _check()
-    r = requests.get(BASE, headers=H, params=params, timeout=15)
-    r.raise_for_status()
-    return r.json()
-
-
-def rows():
-    return _get({"select": "*", "order": "date.desc,created_at.desc"})
-
-
-def has_message(message_id) -> bool:
-    return bool(_get({
-        "select": "id",
-        "tg_message_id": f"eq.{message_id}",
-        "limit": 1,
-    }))
-
-
-def add(row: dict):
-    _check()
-    r = requests.post(
-        BASE,
+def add(row: dict) -> bool:
+    criado = _req(
+        "POST",
         params={"on_conflict": "id"},
-        headers={**H, "Prefer": "resolution=ignore-duplicates,return=representation"},
         json=row,
-        timeout=15,
+        prefer="resolution=ignore-duplicates,return=representation",
     )
-    r.raise_for_status()
+    return bool(criado)
 
 
 def cancel_last(person: str):
@@ -59,12 +58,10 @@ def cancel_last(person: str):
         return None
 
     row = ult[0]
-    r = requests.patch(
-        BASE,
-        params={"id": f"eq.{row['id']}"},
-        headers={**H, "Prefer": "return=representation"},
+    _req(
+        "PATCH",
+        params={"id": f"eq.{row['id']}", "status": "eq.ativo"},
         json={"status": "cancelado"},
-        timeout=15,
+        prefer="return=representation"
     )
-    r.raise_for_status()
     return row
