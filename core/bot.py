@@ -58,11 +58,11 @@ def progresso() -> str:
     meta = config.META
     pct = min(total / meta, 1.0) if meta > 0 else 0.0
     n = round(pct * 10)
-    linhas = [f"Meta: {brl[META]}",
+    linhas = [f"Meta: {brl(meta)}",
               f"Arrecadado: {brl(total)} ({pct:.0%})",
               " " * n + "░" * (10 - n)]
     linhas += [f"- {p}: {brl(v)}" for p, v in sorted(por.items())]
-    linhas.append(f"Falta: {brl(max(META - total, 0))}")
+    linhas.append(f"Falta: {brl(max(meta - total, 0))}")
     return "\n".join(linhas)
 
 def extrato(n: int = 5) -> str:

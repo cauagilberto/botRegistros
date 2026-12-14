@@ -39,3 +39,6 @@ SUPABASE_KEY = _env("SUPABASE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROL
 PAINEL_CHAT_ID = _env("PAINEL_CHAT_ID")
 
 PAINEL_URL = _env("PAINEL_URL")
+
+def faltando(*nomes: str) -> list[str]:
+    return [n for n in nomes if not globals().get(n)]

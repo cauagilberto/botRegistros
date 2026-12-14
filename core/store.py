@@ -1,15 +1,31 @@
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from core import config
 
 TABELA = "aportes"
 
+_sessao = requests.Session()
+_sessao.mount("https://", HTTPAdapter(max_retries=Retry(
+    total=2, connect=2, read=0, backoff_factor=0.5,
+    status_forcelist=(502, 503, 504),
+    allowed_methods=frozenset({"GET", "POST", "PATCH"}),
+    raise_on_status=False,
+)))
+TIMEOUT = (4, 10)
+
 def _url() -> str:
     url = config.SUPABASE_URL
     if not url.startswith("https://"):
-        raise RuntimeError("SUPABASE_URL inválida (esperado http://xxxx.supabase.co)")
+        raise RuntimeError(
+            "SUPABASE_URL inválida (esperado http://xxxx.supabase.co)"
+            "Rode: python scripts/check_env.py")
     if not config.SUPABASE_KEY:
-        raise RuntimeError("SUPABASE_KEY não definida")
+        raise RuntimeError(
+            "SUPABASE_KEY não definida"
+            f"SUPABASE_SERVICE_ROLE_KEY; .env lido: {config.ENV_FILE.exists()}. "
+            "Rode: python scripts/check_env.py")
     return f"{url.rstrip('/')}/rest/v1/{TABELA}"
 
 def _headers(prefer: str | None = None) -> dict:
@@ -24,7 +40,7 @@ def _headers(prefer: str | None = None) -> dict:
 
 def _req(method: str, params=None, json=None, prefer=None):
     r = requests.request(method, _url(), headers=_headers(prefer), params=params,
-                         json=json, timeout=15)
+                         json=json, timeout=TIMEOUT)
     if not r.ok:
         raise RuntimeError(f"Supabase {r.status_code}: {r.text[:300]}")
     return r.json() if r.text else []
@@ -47,7 +63,7 @@ def add(row: dict) -> bool:
 
 
 def cancel_last(person: str):
-    ult = _get({
+    ult = _req("GET", params={
         "select": "*",
         "person": f"eq.{person}",
         "status": "eq.ativo",
