@@ -8,12 +8,12 @@ def _url() -> str:
     url = config.SUPABASE_URL
     if not url.startswith("https://"):
         raise RuntimeError("SUPABASE_URL inválida (esperado http://xxxx.supabase.co)")
-    if not config.SUPABSE_KEY:
+    if not config.SUPABASE_KEY:
         raise RuntimeError("SUPABASE_KEY não definida")
     return f"{url.rstrip('/')}/rest/v1/{TABELA}"
 
 def _headers(prefer: str | None = None) -> dict:
-    key = config.SUPABSE_KEY
+    key = config.SUPABASE_KEY
     h = {"apikey": key, "Content-Type": "application/json"}
 
     if not key.startswith("sb_"):
