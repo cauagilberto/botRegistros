@@ -1,8 +1,10 @@
 import re
 import math
-from datetime import date, datetime, timezone
+from datetime import timedelta, datetime, timezone
 
 from core import config, store
+
+BR = timezone(timedelta(hours=-3))
 
 AJUDA = (
     "Comandos:\n"
