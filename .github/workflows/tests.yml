@@ -1,6 +1,11 @@
 name: Testes
 
-on: [push, pull_request]
+on:
+   push:
+   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   pytest:
@@ -21,4 +26,4 @@ jobs:
         run: python -m pytest --collect-only -q
 
       - name: Rodar testes
-        run: python -m pytest
+        run: python -m pytest --cov=core --cov=api --cov-report=term-missing

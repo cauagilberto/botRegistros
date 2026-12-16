@@ -37,7 +37,6 @@ SUPABASE_URL = _env("SUPABASE_URL")
 SUPABASE_KEY = _env("SUPABASE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY")
 
 PAINEL_CHAT_ID = _env("PAINEL_CHAT_ID")
-
 PAINEL_URL = _env("PAINEL_URL")
 
 def faltando(*nomes: str) -> list[str]:

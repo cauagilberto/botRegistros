@@ -44,9 +44,16 @@ def test_valores_variados(fake):
 @pytest.mark.parametrize("entrada,esperado", [
     ("1.234", 1234.0), ("1.234,56", 1234.56), ("350.75", 350.75),
     ("350,75", 350.75), ("R$ 50", 50.0), ("10.000", 10000.0), ("1.5", 1.5),
+    ("200", 200.0), ("200.", 200.0), ("200,", 200.0),
 ])
-def test_to_float(entrada, esperado):
+def test_to_float_valido(entrada, esperado):
     assert bot.to_float(entrada) == esperado
+
+
+@pytest.mark.parametrize("entrada", ["", "abc", "-5", "1.2.3", "12,345", "1,234.56", "1e3", "nan", "inf", "1234.567"])
+def test_to_float_invalido_levanta_value_error(entrada):
+    with pytest.raises(ValueError):
+        bot.to_float(entrada)
 
 
 def test_rejeicoes(fake):
@@ -61,6 +68,18 @@ def test_mensagem_repetida_nao_duplica(fake):
     bot.handle("/aporte 50", 111, 9, chat_id=-100)
     assert "já tinha sido" in bot.handle("/aporte 50", 111, 9, chat_id=-100)
     assert len(fake) == 1
+
+
+def test_desfazer_nao_devolve_extrato(fake):
+    bot.handle("/aporte 100", 111, 1)
+    resp = bot.handle("/desfazer", 111, 2)
+    assert "Últimos aportes" not in resp and resp.startswith("Cancelado")
+
+
+def test_extrato(fake):
+    assert bot.handle("/extrato", 111, 1) == "Nenhum aporte ainda."
+    bot.handle("/aporte 100", 111, 2)
+    assert "Últimos aportes" in bot.handle("/extrato", 111, 3)
 
 
 def test_desfazer_so_o_proprio(fake):
@@ -79,6 +98,19 @@ def test_progresso(fake):
     assert "Arrecadado: R$ 5.000,00 (50%)" in txt
     assert "- Ana: R$ 2.500,00" in txt and "- Bruno: R$ 2.500,00" in txt
     assert "Falta: R$ 5.000,00" in txt
+
+
+def test_barra_de_progresso(fake):
+    bot.handle("/aporte 2500", 111, 1)                      # 25% de 10.000
+    assert "▓▓░░░░░░░░" in bot.handle("/total", 111, 2)
+    bot.handle("/aporte 7500", 111, 3)                      # 100%
+    assert "▓▓▓▓▓▓▓▓▓▓" in bot.handle("/total", 111, 4)
+
+
+def test_valor_invalido_e_respondido_sem_estourar(fake):
+    for ruim in ("/aporte 1.2.3", "/aporte -50", "/aporte 12,345"):
+        assert "inválido" in bot.handle(ruim, 111, 1)
+    assert fake == []
 
 
 def test_bot_ignora_conversa_e_bloqueia_estranhos(fake):

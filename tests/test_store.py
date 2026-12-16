@@ -3,42 +3,35 @@ import pytest
 from core import config, store
 
 
-class Resp:
-    def __init__(self, status=200, corpo=None, texto=None):
-        self.status_code, self._corpo = status, corpo
-        self.ok = status < 400
-        self.text = texto if texto is not None else ("" if corpo is None else "x")
-
-    def json(self):
-        return self._corpo
-
-
 @pytest.fixture
 def cfg(monkeypatch):
     monkeypatch.setattr(config, "SUPABASE_URL", "https://abc.supabase.co")
     monkeypatch.setattr(config, "SUPABASE_KEY", "sb_secret_teste")
 
 
-def sessao(monkeypatch, *respostas):
-    chamadas = []
-    fila = list(respostas)
-
-    def fake(method, url, **kw):
-        chamadas.append((method, url, kw))
-        return fila.pop(0)
-
-    monkeypatch.setattr(store._sessao, "request", fake)
-    return chamadas
-
-
-def test_header_chave_nova_nao_usa_authorization(cfg):
+def test_headers_chave_nova_so_apikey(cfg):
     h = store._headers()
-    assert h["apikey"] == "sb_secret_teste" and "Authorization" not in h
+    assert h is not None, "_headers() precisa fazer 'return h'"
+    assert h["apikey"] == "sb_secret_teste"
+    assert "Authorization" not in h
 
 
-def test_header_chave_legada_usa_authorization(monkeypatch, cfg):
+def test_headers_chave_legada_usa_authorization(monkeypatch, cfg):
     monkeypatch.setattr(config, "SUPABASE_KEY", "eyJhbGciOi.legada")
-    assert store._headers()["Authorization"] == "Bearer eyJhbGciOi.legada"
+    h = store._headers(prefer="return=minimal")
+    assert h["Authorization"] == "Bearer eyJhbGciOi.legada"
+    assert h["Prefer"] == "return=minimal"
+
+
+def test_requisicao_chega_com_a_chave(cfg, http):
+    """Garante que a chave realmente vai no pedido HTTP (o log do CI mostrou pedidos sem apikey)."""
+    http.responder(200, [])
+    store.ativos(limit=3)
+    req = http.chamadas[0]
+    assert req.method == "GET"
+    assert req.url.startswith("https://abc.supabase.co/rest/v1/aportes?")
+    assert "status=eq.ativo" in req.url and "limit=3" in req.url
+    assert req.headers["apikey"] == "sb_secret_teste"
 
 
 def test_config_faltando_da_erro_claro(monkeypatch):
@@ -52,28 +45,40 @@ def test_config_faltando_da_erro_claro(monkeypatch):
     assert config.faltando("SUPABASE_URL", "SUPABASE_KEY") == ["SUPABASE_URL", "SUPABASE_KEY"]
 
 
-def test_add_true_quando_insere_e_false_quando_duplicado(monkeypatch, cfg):
-    chamadas = sessao(monkeypatch, Resp(201, [{"id": "a"}]), Resp(201, [], texto="[]"))
+def test_add_true_quando_insere_e_false_quando_duplicado(cfg, http):
+    http.responder(201, [{"id": "a"}]).responder(201, [])
     assert store.add({"id": "a"}) is True
     assert store.add({"id": "a"}) is False
-    assert chamadas[0][2]["params"] == {"on_conflict": "id"}
-    assert "ignore-duplicates" in chamadas[0][2]["headers"]["Prefer"]
+    req = http.chamadas[0]
+    assert req.method == "POST" and "on_conflict=id" in req.url
+    assert "ignore-duplicates" in req.headers["Prefer"]
+    assert http.corpo_enviado(0) == {"id": "a"}
 
 
-def test_erro_do_supabase_vira_mensagem_legivel(monkeypatch, cfg):
-    sessao(monkeypatch, Resp(401, texto='{"message":"Invalid API key"}'))
+def test_erro_do_supabase_vira_mensagem_legivel(cfg, http):
+    http.responder(401, texto='{"message":"Invalid API key"}')
     with pytest.raises(RuntimeError, match="401.*Invalid API key"):
         store.ativos()
 
 
-def test_cancel_last(monkeypatch, cfg):
-    sessao(monkeypatch, Resp(200, [], texto="[]"))
+def test_cancel_last(cfg, http):
+    http.responder(200, [])
     assert store.cancel_last("Ana") is None
-    chamadas = sessao(monkeypatch, Resp(200, [{"id": "x1", "amount": 5}]), Resp(200, [{}]))
+
+    http.responder(200, [{"id": "x1", "amount": 5}]).responder(200, [{"id": "x1"}])
     assert store.cancel_last("Ana")["id"] == "x1"
-    assert chamadas[1][0] == "PATCH" and chamadas[1][2]["json"] == {"status": "cancelado"}
+    patch = http.chamadas[-1]
+    assert patch.method == "PATCH" and "id=eq.x1" in patch.url and "status=eq.ativo" in patch.url
+    assert http.corpo_enviado() == {"status": "cancelado"}
 
 
-def test_conftest_bloqueia_rede(cfg):
+def test_sessao_tem_retry_configurado():
+    adaptador = store._sessao.get_adapter("https://abc.supabase.co")
+    assert adaptador.max_retries.total == 2
+    assert 503 in adaptador.max_retries.status_forcelist
+
+
+def test_rede_real_continua_bloqueada(cfg):
+    """Sem resposta combinada, qualquer chamada ao Supabase falha alto em vez de sair pra internet."""
     with pytest.raises(AssertionError, match="rede"):
         store.ativos()

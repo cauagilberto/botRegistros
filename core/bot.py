@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 import math
 from datetime import timedelta, datetime, timezone
@@ -16,18 +18,25 @@ AJUDA = (
     "/chatid - mostra o ID deste chat"
 )
 
-_MILHAR = re.compile(r"\d{1,3}(\.\d{3})+")
+_SIMPLES = re.compile(r"\d+([.,]\d{1,2})?")
+_MILHAR_BR = re.compile(r"\d{1,3}(\.\d{3})+")
 _COM_VERBO = re.compile(
     r"^(?:aportei|depositei|guardei|aporte)\s*(?:r\$\s*)?(\d[\d.,]*)\s*(.*)$", re.IGNORECASE)
 _SO_VALOR = re.compile(r"^(?:r\$\s*)?(\d[\d.,]*)$", re.IGNORECASE)
 
 def brl(v): return ("R$ " + f"{v:,.2f}").replace(",", "X").replace(".", ",").replace("X", ".")
 
-def to_float(s):
-    s = str(s).replace("R$", "").strip()
-    if "," in s: s=s.replace(".", "").replace(",", ".")
-    return float(s)
+def to_float(s) -> float:
+    texto = str(s).replace("R$", "").replace(" ", "").strip().rstrip(".,")
 
+    if not texto:
+        raise ValueError("valor vazio")
+    if _SIMPLES.fullmatch(texto):
+        return float(texto.replace(".", "").replace(",","."))
+    if _MILHAR_BR.fullmatch(texto):
+        return float(texto.replace(".", "").replace(",", "."))
+    raise ValueError(f"valor inválido ou ambíguo: {s!r}")
+    
 def interpretar(text):
     t = (text or "").strip()
     if not t:
@@ -58,9 +67,11 @@ def progresso() -> str:
     meta = config.META
     pct = min(total / meta, 1.0) if meta > 0 else 0.0
     n = round(pct * 10)
-    linhas = [f"Meta: {brl(meta)}",
-              f"Arrecadado: {brl(total)} ({pct:.0%})",
-              " " * n + "░" * (10 - n)]
+    linhas = [
+        f"Meta: {brl(meta)}",
+        f"Arrecadado: {brl(total)} ({pct:.0%})",
+        "▓" * n + "░" * (10 - n)
+    ]
     linhas += [f"- {p}: {brl(v)}" for p, v in sorted(por.items())]
     linhas.append(f"Falta: {brl(max(meta - total, 0))}")
     return "\n".join(linhas)

@@ -3,8 +3,10 @@ import time
 from core import config
 from core.bot import handle
 
-if not config.USERS:
-    raise SystemExit("Defina USERS_JSON no .env primeiro.")
+problemas = config.faltando("SUPABASE_URL", "SUPABASE_KEY", "USERS_JSON", "META") + config.ERROS
+if problemas:
+    raise SystemExit(f"Configuração incompleta: {problemas}\nRode: python scripts/check_env.py")
+
 uid = int(next(iter(config.USERS)))
 print(f"REPL local como {config.USERS[str(uid)]}. Ctrl+C sai.")
 mid = int(time.time())
@@ -14,5 +16,8 @@ while True:
         txt = input("> ")
     except (EOFError, KeyboardInterrupt):
         break
-    print(handle(txt, uid, mid, chat_id=0) or "(ignorado)")
+    try:
+        print(handle(txt, uid, mid, chat_id=0) or "(ignorado)")
+    except Exception as e:
+        print(f"ERRO: {e}")
     mid += 1
