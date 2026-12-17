@@ -6,7 +6,10 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          curl -sf "${{ secrets.SUPABASE_URL }}/rest/v1/aportes?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_KEY }}"
+      - name: Ping on Supabase
+        env:
+          SUPABASE_URL: ${{secrets.SUPABASE_URL}}
+          SUPABASE_KEY: ${{secrets.SUPABASE_KEY}}
+        run: |
+          curl -sS --fail-with-body "$SUPABASE_URL/rest/v1/aportes?select=id&limit=1" \
+            -H "apikey: $SUPABASE_KEY" 
