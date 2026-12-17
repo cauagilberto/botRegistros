@@ -12,7 +12,7 @@ def processar(update: dict):
     msg = update.get("message") or {}
     chat_id = msg.get("chat", {}).get("id")
     user_id = msg.get("from", {}).get("id")
-    text, id = msg.get("text") or "", msg.get("message_id")
+    text, mid = msg.get("text") or "", msg.get("message_id")
     if not (chat_id and user_id and text):
         return
 

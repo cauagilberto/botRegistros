@@ -36,9 +36,9 @@ def _headers(prefer: str | None = None) -> dict:
 
     if not key.startswith("sb_"):
         h["Authorization"] = f"Bearer {key}"
-        if prefer:
-            h["Prefer"] = prefer
-        return h
+    if prefer:
+        h["Prefer"] = prefer
+    return h
 
 def _req(method: str, params=None, json=None, prefer=None):
     r = requests.request(method, _url(), headers=_headers(prefer), params=params,
