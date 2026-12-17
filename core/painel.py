@@ -16,7 +16,7 @@ def atualizar():
         return
     txt = texto()
     chat = telegram.call("getChat", chat_id=config.PAINEL_CHAT_ID)
-    fixada = chat.get("pinned_mesage") or {}
+    fixada = chat.get("pinned_message") or {}
     if fixada.get("message_id") and fixada.get("from", {}).get("is_bot"):
         try:
             telegram.call("editMessageText", chat_id=config.PAINEL_CHAT_ID, message_id=fixada["message_id"], text=txt)

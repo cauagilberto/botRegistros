@@ -32,12 +32,12 @@ def to_float(s) -> float:
     if not texto:
         raise ValueError("valor vazio")
     if _SIMPLES.fullmatch(texto):
-        return float(texto.replace(".", "").replace(",","."))
+        return float(texto.replace(".", ""))
     if _MILHAR_BR.fullmatch(texto):
         return float(texto.replace(".", "").replace(",", "."))
     raise ValueError(f"valor inválido ou ambíguo: {s!r}")
     
-def interpretar(text):
+def interpretar(text: str) -> tuple[str, list[str]]:
     t = (text or "").strip()
     if not t:
         return "", []
