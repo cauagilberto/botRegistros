@@ -1,3 +1,9 @@
+"""Diagnóstico: mostra o que o bot enxerga de verdade e testa as duas conexões.
+
+    python scripts/check_env.py
+
+Não imprime segredos: só o tamanho e o começo de cada valor.
+"""
 import difflib
 import os
 import sys
@@ -11,9 +17,9 @@ OPCIONAIS = {"PAINEL_CHAT_ID", "PAINEL_URL"}
 # guarda o que já estava no terminal ANTES do config carregar o .env
 no_terminal = {n: os.environ.get(n) for n in VARS}
 
-from dotenv import dotenv_values  # noqa: E402
+from dotenv import dotenv_values  
 
-from core import config, store, telegram  # noqa: E402
+from core import config, store, telegram 
 
 
 def mascara(v: str) -> str:
@@ -74,18 +80,36 @@ def main() -> int:
         print(f"  Telegram FALHOU: {e}")
         problemas += 1
     try:
-        store.ativos(limit=1)
-        print("  Supabase OK : tabela 'aportes' respondeu")
-    except Exception as e:
-        print(f"  Supabase FALHOU: {e}")
-        msg = str(e)
-        if "401" in msg or "403" in msg or "JWT" in msg:
-            print("    -> chave rejeitada: confira SUPABASE_KEY (use a SECRET, não a publishable) e se a antiga foi revogada.")
-        if "404" in msg or "PGRST205" in msg or "does not exist" in msg:
-            print("    -> a tabela 'aportes' não existe: rode o schema.sql no SQL Editor do Supabase.")
-        if "42703" in msg or "column" in msg:
-            print("    -> falta coluna: rode o 'alter table ... add column if not exists tg_chat_id bigint'.")
+        headers = store._headers()
+    except Exception:
+        headers = None
+    if not headers or "apikey" not in headers:
+        print(f"  Supabase FALHOU: o código monta headers={headers!r} -> o pedido sai SEM 'apikey'.")
+        print("    -> o problema NÃO é a chave: é o código de core/store.py (função _headers).")
+        print("       Ela precisa terminar com 'return h' FORA de qualquer 'if'. Compare com o arquivo do zip.")
         problemas += 1
+    else:
+        print(f"  Headers enviados ao Supabase: {sorted(headers)}  (nomes apenas)")
+        try:
+            store.ativos(limit=1)
+            print("  Supabase OK : tabela 'aportes' respondeu")
+        except Exception as e:
+            print(f"  Supabase FALHOU: {e}")
+            msg = str(e)
+            if "42501" in msg or "permission denied" in msg:
+                print("    -> a chave funciona, mas a tabela não tem permissão para ela (mudança do Supabase em 2026).")
+                print("       Rode no SQL Editor:  grant select, insert, update, delete on public.aportes to service_role;")
+            elif "No API key found" in msg:
+                print("    -> o Supabase não recebeu o header 'apikey' (veja a linha de headers acima).")
+            elif "Invalid API key" in msg or "Invalid JWT" in msg:
+                print("    -> chave inválida/revogada: copie a SECRET atual em Settings > API Keys (não a publishable).")
+            elif "401" in msg or "403" in msg:
+                print("    -> acesso negado: confira se é a chave SECRET (sb_secret_...) e se o projeto não está pausado.")
+            if "404" in msg or "PGRST205" in msg or "does not exist" in msg:
+                print("    -> a tabela 'aportes' não existe: rode o schema.sql no SQL Editor do Supabase.")
+            if "42703" in msg or "column" in msg:
+                print("    -> falta coluna: rode o 'alter table ... add column if not exists tg_chat_id bigint'.")
+            problemas += 1
 
     print("\n" + ("Tudo certo." if not problemas else f"{problemas} problema(s) acima."))
     return 1 if problemas else 0

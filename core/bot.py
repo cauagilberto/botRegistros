@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import re
 import math
-from datetime import timedelta, datetime, timezone
+import re
+from datetime import UTC, datetime, timedelta, timezone
 
 from core import config, store
 
@@ -113,7 +113,7 @@ def _aporte(args, person, user_id, message_id, chat_id) -> str:
         "status": "ativo",
         "tg_chat_id": chat_id,
         "tg_message_id": message_id,
-        "created_at": agora.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        "created_at": agora.astimezone(UTC).isoformat(timespec="seconds"),
     })
     if not novo:
         return "Esse aporte já tinha sido registrado."

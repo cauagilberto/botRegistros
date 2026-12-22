@@ -1,5 +1,6 @@
 import json
 import os
+
 import sys 
 from http.server import BaseHTTPRequestHandler
 
@@ -7,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import config, painel, telegram
 from core.bot import handle, muta_estado
+
 
 def processar(update: dict):
     msg = update.get("message") or {}
@@ -41,7 +43,7 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     
     def do_GET(self):
-        self._responder(body="Cofre Viagem bot no ar".encode())
+        self._responder(body=b"Cofre Viagem bot no ar")
 
     def do_POST(self):
         recebido = self.headers.get("X-Telegram-Bot-Api-Secret-Token")
