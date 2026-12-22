@@ -28,6 +28,12 @@ except ValueError:
     ERROS.append("META não é um número (use 15000, sem R$, ponto ou vírgula)")
 
 try:
+    MAX_APORTE = float(_env("MAX_APORTE") or 0)
+except ValueError:
+    MAX_APORTE = 0.0
+    ERROS.append("MAX_APORTE não é um número (use 5000, sem R$, ponto ou vírgula).")
+
+try:
     USERS = json.loads(_env("USERS_JSON") or "{}")
 except json.JSONDecodeError as e:
     USERS = {}
@@ -39,5 +45,18 @@ SUPABASE_KEY = _env("SUPABASE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROL
 PAINEL_CHAT_ID = _env("PAINEL_CHAT_ID")
 PAINEL_URL = _env("PAINEL_URL")
 
+_ATRIBUTO = {"USERS_JSON": "USERS"}
+
+OBRIGATORIAS_DEV = ("SUPABASE_URL", "SUPABASE_KEY", "USERS_JSON", "META")
+
 def faltando(*nomes: str) -> list[str]:
-    return [n for n in nomes if not globals().get(n)]
+
+    vazios = []
+
+    for nome in nomes:
+        atributo = _ATRIBUTO.get(nome, nome)
+        if atributo not in globals():
+            raise ValueError(f"config.faltando: '{nome}' não é uma variável conhecida")
+        if not globals()[atributo]:
+            vazios.append(nome)
+    return vazios

@@ -3,7 +3,7 @@ import time
 from core import config
 from core.bot import handle
 
-problemas = config.faltando("SUPABASE_URL", "SUPABASE_KEY", "USERS_JSON", "META") + config.ERROS
+problemas = config.faltando(*config.OBRIGATORIAS_DEV) + config.ERROS
 if problemas:
     raise SystemExit(f"Configuração incompleta: {problemas}\nRode: python scripts/check_env.py")
 

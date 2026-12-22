@@ -32,7 +32,7 @@ def to_float(s) -> float:
     if not texto:
         raise ValueError("valor vazio")
     if _SIMPLES.fullmatch(texto):
-        return float(texto.replace(".", ""))
+        return float(texto.replace(",", "."))
     if _MILHAR_BR.fullmatch(texto):
         return float(texto.replace(".", "").replace(",", "."))
     raise ValueError(f"valor inválido ou ambíguo: {s!r}")
@@ -84,6 +84,12 @@ def extrato(n: int = 5) -> str:
         f"{r['date']} - {r['person']} - {brl(float(r['amount']))}" for r in ativos
     )
 
+def limite_aporte() -> float:
+    for candidato in (config.MAX_APORTE, config.META):
+        if candidato > 0:
+            return candidato
+    return math.inf
+
 def _aporte(args, person, user_id, message_id, chat_id) -> str:
     if not args:
         return "Uso: /aporte <valor> [descrição]\nEx.: /aporte 250 ou /aporte 1.234,56"
@@ -128,7 +134,7 @@ def handle(text: str, user_id: int, message_id: int, chat_id: int = 0) -> str | 
         return f"Olá, {person}!\n\n{AJUDA}"
     if cmd == "/total":
         return progresso()
-    if cmd == "/desfazer":
+    if cmd == "/extrato":
         return extrato()
     if cmd == "/desfazer":
         r = store.cancel_last(person)

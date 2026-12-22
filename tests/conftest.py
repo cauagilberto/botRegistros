@@ -25,7 +25,7 @@ class FakeHTTP:
     
 
 @pytest.fixture(autouse=True)
-def sem_rede(monkeypatch):
+def http(monkeypatch) -> FakeHTTP:
     fake = FakeHTTP()
 
     def send(self, request, **kwargs):
