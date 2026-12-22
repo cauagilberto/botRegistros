@@ -17,9 +17,9 @@ OPCIONAIS = {"PAINEL_CHAT_ID", "PAINEL_URL"}
 # guarda o que já estava no terminal ANTES do config carregar o .env
 no_terminal = {n: os.environ.get(n) for n in VARS}
 
-from dotenv import dotenv_values  
+from dotenv import dotenv_values
 
-from core import config, store, telegram 
+from core import config, store, telegram
 
 
 def mascara(v: str) -> str:

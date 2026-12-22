@@ -1,0 +1,13 @@
+# Ponto de entrada para o runtime Python da Vercel.
+# Sem isto, se o projeto estiver com um "Framework Preset" Python, o build falha com
+# PYTHON_ENTRYPOINT_NOT_FOUND. Com isto, funciona em qualquer preset (inclusive "Other").
+[tool.vercel]
+entrypoint = "api.webhook:handler"
+
+# Lint: só erros reais (nomes indefinidos, imports quebrados, sintaxe). Rode: ruff check .
+[tool.ruff]
+line-length = 120
+exclude = ["node_modules", ".venv", ".vercel"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]
