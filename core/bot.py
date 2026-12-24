@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from core import config, store
 
@@ -24,7 +24,8 @@ _COM_VERBO = re.compile(
     r"^(?:aportei|depositei|guardei|aporte)\s*(?:r\$\s*)?(\d[\d.,]*)\s*(.*)$", re.IGNORECASE)
 _SO_VALOR = re.compile(r"^(?:r\$\s*)?(\d[\d.,]*)$", re.IGNORECASE)
 
-def brl(v): return ("R$ " + f"{v:,.2f}").replace(",", "X").replace(".", ",").replace("X", ".")
+def brl(v: float) -> str:
+    return ("R$ " + f"{v:,.2f}").replace(",", "X").replace(".", ",").replace("X", ".")
 
 def to_float(s) -> float:
     texto = str(s).replace("R$", "").replace(" ", "").strip().rstrip(".,")
@@ -113,7 +114,7 @@ def _aporte(args, person, user_id, message_id, chat_id) -> str:
         "status": "ativo",
         "tg_chat_id": chat_id,
         "tg_message_id": message_id,
-        "created_at": agora.astimezone(UTC).isoformat(timespec="seconds"),
+        "created_at": agora.astimezone(timezone.utc).isoformat(timespec="seconds"),
     })
     if not novo:
         return "Esse aporte já tinha sido registrado."
