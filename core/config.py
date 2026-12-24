@@ -5,9 +5,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 RAIZ = Path(__file__).resolve().parent.parent
-#ENV_FILE = RAIZ / ".env"
+ENV_FILE = RAIZ / ".env"
 
-load_dotenv(RAIZ / ".env", override=True)
+load_dotenv(ENV_FILE, override=True)
 
 ERROS: list[str] = []
 

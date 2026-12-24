@@ -79,3 +79,52 @@ def test_http_exige_secret_e_sempre_responde_200(espiao):
         assert urllib.request.urlopen(url).status == 200  # GET de saúde
     finally:
         servidor.shutdown()
+
+
+# ---- página de saúde (o que você vê ao abrir /api/webhook no navegador) ----
+def _get(url):
+    try:
+        r = urllib.request.urlopen(url)
+        return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+@pytest.fixture
+def servidor():
+    srv = HTTPServer(("127.0.0.1", 0), webhook.handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_port}/api/webhook"
+    srv.shutdown()
+
+
+def _env_completo(monkeypatch):
+    for nome, valor in {"BOT_TOKEN": "1:x", "WEBHOOK_SECRET": "s", "SUPABASE_URL": "https://a.supabase.co",
+                        "SUPABASE_KEY": "sb_secret_x", "USERS": {"1": "Ana"}, "META": 1000.0}.items():
+        monkeypatch.setattr(config, nome, valor)
+    monkeypatch.setattr(config, "ERROS", [])
+
+
+def test_saude_config_ok(servidor, monkeypatch):
+    _env_completo(monkeypatch)
+    status, corpo = _get(servidor)
+    assert status == 200 and "bot no ar" in corpo and "config: OK" in corpo
+
+
+def test_saude_lista_o_que_falta_so_com_nomes(servidor, monkeypatch):
+    _env_completo(monkeypatch)
+    monkeypatch.setattr(config, "SUPABASE_KEY", "")
+    monkeypatch.setattr(config, "USERS", {})
+    status, corpo = _get(servidor)
+    assert status == 200 and "FALTANDO USERS_JSON, SUPABASE_KEY" in corpo
+    assert "sb_secret" not in corpo and "https://a.supabase.co" not in corpo   # nunca vaza valores
+
+
+def test_se_o_bot_nao_inicia_a_pagina_diz_o_motivo_em_vez_de_500(servidor, monkeypatch):
+    monkeypatch.setattr(webhook, "ERRO_IMPORT", "ModuleNotFoundError: No module named 'requests'")
+    status, corpo = _get(servidor)
+    assert status == 503 and "FALHA AO INICIAR" in corpo and "No module named 'requests'" in corpo
+    req = urllib.request.Request(servidor, b"{}", {"X-Telegram-Bot-Api-Secret-Token": "s"})
+    with pytest.raises(urllib.error.HTTPError) as erro:
+        urllib.request.urlopen(req)
+    assert erro.value.code == 503

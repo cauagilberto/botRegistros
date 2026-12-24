@@ -82,3 +82,27 @@ def test_rede_real_continua_bloqueada(cfg):
     """Sem resposta combinada, qualquer chamada ao Supabase falha alto em vez de sair pra internet."""
     with pytest.raises(AssertionError, match="rede"):
         store.ativos()
+
+
+# ---- regressão: o bug do "Configuração incompleta: ['USERS_JSON']" no dev_bot.py ----
+def test_faltando_reconhece_users_json_quando_o_env_esta_correto(monkeypatch):
+    monkeypatch.setattr(config, "SUPABASE_URL", "https://abc.supabase.co")
+    monkeypatch.setattr(config, "SUPABASE_KEY", "sb_secret_teste")
+    monkeypatch.setattr(config, "USERS", {"111": "Ana", "222": "Bruno"})
+    monkeypatch.setattr(config, "META", 1000.0)
+    assert config.faltando(*config.OBRIGATORIAS_DEV) == []      # era ['USERS_JSON'] com o bug
+
+
+def test_faltando_aponta_o_que_realmente_falta(monkeypatch):
+    monkeypatch.setattr(config, "USERS", {})
+    monkeypatch.setattr(config, "META", 0.0)
+    assert config.faltando("USERS_JSON", "META") == ["USERS_JSON", "META"]
+
+
+def test_faltando_nome_desconhecido_levanta_erro_em_vez_de_mentir():
+    with pytest.raises(ValueError, match="não é uma variável conhecida"):
+        config.faltando("USER_JSON")                              # nome com erro de digitação
+
+
+def test_todas_as_obrigatorias_do_dev_bot_sao_nomes_conhecidos():
+    config.faltando(*config.OBRIGATORIAS_DEV)                     # não pode levantar ValueError
