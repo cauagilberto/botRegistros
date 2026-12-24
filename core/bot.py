@@ -19,7 +19,9 @@ AJUDA = (
 )
 
 _SIMPLES = re.compile(r"\d+([.,]\d{1,2})?")
-_MILHAR_BR = re.compile(r"\d{1,3}(\.\d{3})+")
+_MILHAR_BR = re.compile(r"\d{1,3}(\.\d{3})*(,\d+)?")
+#_MILHAR_BR = re.compile(r"\d{1,3}(\.\d{3})+") original
+#_MILHAR_BR = re.compile(r"^\d{1,3}(\.\d{3})*(,\d+)?$")   #ajuste para ver se aceita 1.234,56
 _COM_VERBO = re.compile(
     r"^(?:aportei|depositei|guardei|aporte)\s*(?:r\$\s*)?(\d[\d.,]*)\s*(.*)$", re.IGNORECASE)
 _SO_VALOR = re.compile(r"^(?:r\$\s*)?(\d[\d.,]*)$", re.IGNORECASE)
@@ -34,7 +36,7 @@ def to_float(s) -> float:
         raise ValueError("valor vazio")
     if _SIMPLES.fullmatch(texto):
         return float(texto.replace(",", "."))
-    if _MILHAR_BR.fullmatch(texto):
+    if _MILHAR_BR.fullmatch(s):
         return float(texto.replace(".", "").replace(",", "."))
     raise ValueError(f"valor inválido ou ambíguo: {s!r}")
     

@@ -26,7 +26,7 @@ def _url() -> str:
     if not config.SUPABASE_KEY:
         raise RuntimeError(
             "SUPABASE_KEY não definida"
-            f"SUPABASE_SERVICE_ROLE_KEY; .env lido: {config.ENV_FILE.exists()}. "
+            f".env lido: {config.ENV_FILE.exists()}. "
             "Rode: python scripts/check_env.py")
     return f"{url.rstrip('/')}/rest/v1/{TABELA}"
 
