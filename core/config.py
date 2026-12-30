@@ -2,7 +2,11 @@ import json
 import os
 from pathlib import Path
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 RAIZ = Path(__file__).resolve().parent.parent
 ENV_FILE = RAIZ / ".env"
