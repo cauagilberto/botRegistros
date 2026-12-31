@@ -2,8 +2,8 @@ import json
 import os
 from pathlib import Path
 
-ENV_FILE = RAIZ / ".env"
 RAIZ = Path(__file__).resolve().parent.parent
+ENV_FILE = RAIZ / ".env"
 
 try:
     from dotenv import load_dotenv
