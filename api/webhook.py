@@ -22,7 +22,7 @@ def texto_estado() -> tuple[int, str]:
     if ERRO_IMPORT:
         return 503, f"Cofre Viagem: FALHA AO INICIAR\n{ERRO_IMPORT}\nVeja o traceback em Vercel > Logs."
     faltando = config.faltando(*OBRIGATORIAS_PRODUCAO)
-    linha = "config: OK" if not faltando else "config: FALTANDO" + ", ".join(faltando)
+    linha = "config: OK" if not faltando else "config: FALTANDO " + ", ".join(faltando)
     problemas = "\n".join(config.ERROS)
     return 200, "Cofre Viagem bot no ar\n" + linha + (f"\n{problemas}" if problemas else "")
 

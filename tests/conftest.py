@@ -28,11 +28,11 @@ class FakeHTTP:
 def http(monkeypatch) -> FakeHTTP:
     fake = FakeHTTP()
 
-    def send(self, request, **kwargs):
-        fake.chamadas.append(requests)
+    def send(self, req, **kwargs):
+        fake.chamadas.append(req)
         if not fake._fila:
             raise AssertionError(
-                f"Teste tentou acessar a rede sem resposta combinada: {request.method}{request.url}."
+                f"Teste tentou acessar a rede sem resposta combinada: {req.method}{req.url}."
                 "Use http.responder(...) ou faça monkeypatch do store/telegram."
             )
         return fake._fila.pop(0)
