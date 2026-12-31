@@ -2,7 +2,7 @@
 # Sem isto, se o projeto estiver com um "Framework Preset" Python, o build falha com
 # PYTHON_ENTRYPOINT_NOT_FOUND. Com isto, funciona em qualquer preset (inclusive "Other").
 [tool.vercel]
-entrypoint = "api/webhook.py"
+entrypoint = "api.webhook"
 
 # Lint: só erros reais (nomes indefinidos, imports quebrados, sintaxe). Rode: ruff check .
 [tool.ruff]
