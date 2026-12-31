@@ -2,16 +2,16 @@ import json
 import os
 from pathlib import Path
 
+ENV_FILE = RAIZ / ".env"
+RAIZ = Path(__file__).resolve().parent.parent
+
 try:
     from dotenv import load_dotenv
-    load_dotenv()
+    load_dotenv(ENV_FILE, override=True)
 except ImportError:
     pass
 
-RAIZ = Path(__file__).resolve().parent.parent
-ENV_FILE = RAIZ / ".env"
 
-load_dotenv(ENV_FILE, override=True)
 
 ERROS: list[str] = []
 
