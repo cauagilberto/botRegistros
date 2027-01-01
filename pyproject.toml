@@ -1,8 +1,19 @@
+[project]
+name = "cofre-viagem"
+version = "0.1.0"
+requires-python = ">=3.12"
+# A Vercel instala as dependências DAQUI (ela ignora o requirements.txt quando existe pyproject.toml).
+# Mantenha igual ao requirements.txt (um teste confere isso).
+dependencies = [
+    "requests>=2.32",
+    "python-dotenv>=1.0",
+]
+
 # Ponto de entrada para o runtime Python da Vercel.
 # Sem isto, se o projeto estiver com um "Framework Preset" Python, o build falha com
 # PYTHON_ENTRYPOINT_NOT_FOUND. Com isto, funciona em qualquer preset (inclusive "Other").
 [tool.vercel]
-entrypoint = "api/webhook"
+entrypoint = "api.webhook:handler"
 
 # Lint: só erros reais (nomes indefinidos, imports quebrados, sintaxe). Rode: ruff check .
 [tool.ruff]
